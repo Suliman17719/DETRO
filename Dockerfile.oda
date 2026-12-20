@@ -1,0 +1,16 @@
+# DETRO conversion server using ODA File Converter (free download, proprietary license).
+# 1) Download the Linux .deb from https://www.opendesign.com/guestfiles/oda_file_converter
+# 2) Save it as oda/ODAFileConverter.deb next to this Dockerfile, then:
+#    docker build -f Dockerfile.oda -t detro-server-oda .
+# Review ODA's license terms before deploying. Not tested in the build environment.
+FROM node:20-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends xvfb xauth libglu1-mesa libxkbcommon-x11-0 \
+    libxcb-xinerama0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libfontconfig1 \
+ && rm -rf /var/lib/apt/lists/*
+COPY oda/ODAFileConverter.deb /tmp/oda.deb
+RUN dpkg -i /tmp/oda.deb || apt-get update && apt-get install -f -y && rm -f /tmp/oda.deb
+ENV CONVERTER=oda ODA_VERSION=ACAD2018 PORT=8080 QT_QPA_PLATFORM=offscreen
+WORKDIR /app
+COPY server.js package.json ./
+EXPOSE 8080
+CMD ["node","server.js"]
